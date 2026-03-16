@@ -1,0 +1,21 @@
+{
+  "name": "rtp-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "seed": "node scripts/seed-demo.js",
+    "check": "node scripts/run-once.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.6.2",
+    "dotenv": "^16.4.7",
+    "express": "^5.2.1",
+    "puppeteer": "^24.39.1",
+    "puppeteer-core": "^24.39.1",
+    "socket.io-client": "^4.8.1",
+    "ws": "^8.19.0"
+  }
+}

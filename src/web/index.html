@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RTP Monitor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0D0D0F;
+      --surface: #16161A;
+      --surface-elevated: #1E1E24;
+      --border: #2A2A32;
+      --coral: #F472B6;
+      --blue: #60A5FA;
+      --success: #34D399;
+      --warning: #FBBF24;
+      --danger: #EF4444;
+      --text: #FFFFFF;
+      --text-2: #9CA3AF;
+      --text-3: #6B7280;
+    }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+      background: radial-gradient(ellipse at 20% 0%, rgba(244,114,182,0.12) 0%, transparent 50%), radial-gradient(ellipse at 80% 0%, rgba(96,165,250,0.08) 0%, transparent 40%), var(--bg);
+    }
+    h1 { font-size: 24px; font-weight: 800; margin-bottom: 20px; background: linear-gradient(135deg, var(--coral), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; }
+    .kpi-card.critical { grid-column: span 2; border-color: var(--coral); box-shadow: 0 0 20px rgba(244,114,182,0.2); }
+    .kpi-card.important { border-width: 2px; }
+    .kpi-label { font-size: 10px; text-transform: uppercase; font-weight: 600; color: var(--text-3); margin-bottom: 6px; }
+    .kpi-value { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1.1; }
+    .kpi-value.coral { color: var(--coral); }
+    .kpi-value.danger { color: var(--danger); }
+    .kpi-value.success { color: var(--success); }
+    .kpi-value.blue { color: var(--blue); }
+    .section { margin-bottom: 24px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+    .section h2 { font-size: 14px; font-weight: 700; }
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-2); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s; }
+    .filter-btn:hover { border-color: var(--coral); color: var(--text); }
+    .filter-btn.active { background: var(--coral); border-color: var(--coral); color: white; }
+    .search-box { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 12px; width: 180px; }
+    .search-box:focus { outline: none; border-color: var(--coral); }
+    .casino-select { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 12px; min-width: 140px; }
+    .casino-select:focus { outline: none; border-color: var(--coral); }
+    .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+    .source-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+    .source-name { font-size: 9px; text-transform: uppercase; font-weight: 600; color: var(--text-3); margin-bottom: 4px; }
+    .source-dot { width: 8px; height: 8px; border-radius: 50%; margin: 0 auto; }
+    .source-dot.ok { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .source-dot.error { background: var(--danger); }
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: var(--surface-elevated); padding: 12px 14px; text-align: left; font-size: 10px; text-transform: uppercase; font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--border); }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 12px; }
+    tr:hover { background: var(--surface-elevated); }
+    tr:last-child td { border-bottom: none; }
+    .casino-tag { display: inline-block; background: var(--surface-elevated); padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; color: var(--text-2); }
+    .bucket-tag { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; background: var(--surface-elevated); color: var(--text-3); }
+    .bucket-tag.hourly { background: rgba(96,165,250,0.2); color: var(--blue); }
+    .bucket-tag.daily { background: rgba(251,191,36,0.2); color: var(--warning); }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .rtp { font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .rtp.spike { color: var(--coral); }
+    .rtp.high { color: var(--danger); }
+    .rtp.medium { color: var(--warning); }
+    .rtp.low { color: var(--blue); }
+    .rtp.normal { color: var(--success); }
+    .trend-badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+    .trend-badge.up { background: rgba(52,211,153,0.15); color: var(--success); }
+    .trend-badge.down { background: rgba(239,68,68,0.15); color: var(--danger); }
+    .trend-badge.flat { background: rgba(156,163,175,0.15); color: var(--text-2); }
+    .trend-arrow { font-size: 9px; }
+    .timestamp { color: var(--text-3); font-size: 11px; }
+    .empty, .loading { color: var(--text-3); text-align: center; padding: 30px; }
+    .top-row td { background: linear-gradient(90deg, rgba(244,114,182,0.08), transparent); }
+    .top-row .rtp { font-size: 15px; }
+    .trend-dots { display: flex; gap: 2px; align-items: center; }
+    .trend-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .trend-dot.up { background: var(--success); }
+    .trend-dot.down { background: var(--danger); }
+    .trend-dot.flat { background: var(--text-3); }
+    @media (max-width: 768px) { .kpi-grid { grid-template-columns: 1fr 1fr; } .kpi-card.critical { grid-column: span 2; } .sources-grid { grid-template-columns: repeat(3, 1fr); } .table-wrap { overflow-x: auto; } table { min-width: 500px; } h1 { font-size: 20px; } }
+  </style>
+</head>
+<body>
+  <h1>🎰 RTP Monitor</h1>
+  <div class="kpi-grid">
+    <div class="kpi-card critical">
+      <div class="kpi-label">🔥 Highest RTP</div>
+      <div class="kpi-value coral" id="highest-rtp">-</div>
+    </div>
+    <div class="kpi-card important">
+      <div class="kpi-label">⚡ >1000%</div>
+      <div class="kpi-value coral" id="extreme-1000">-</div>
+    </div>
+    <div class="kpi-card important">
+      <div class="kpi-label">🔥 >500%</div>
+      <div class="kpi-value danger" id="high-500">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">📡 Live</div>
+      <div class="kpi-value blue" id="live-sources">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">📊 Avg</div>
+      <div class="kpi-value success" id="avg-rtp">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">🎮 Games</div>
+      <div class="kpi-value" id="total-games">-</div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-header">
+      <h2>📡 Sources</h2>
+    </div>
+    <div class="sources-grid" id="sources"></div>
+  </div>
+
+  <!-- Game Trend Search -->
+  <div class="section">
+    <div class="section-header">
+      <h2>📊 Game Trend Search</h2>
+    </div>
+    <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+      <input type="text" class="search-box" id="trend-search" placeholder="Enter game name (e.g. Book of RA)" style="width: 300px;">
+      <button class="filter-btn" id="trend-btn" style="background: var(--coral); border-color: var(--coral); color: white;">Search</button>
+      <select class="casino-select" id="trend-minutes">
+        <option value="15">Last 15 min</option>
+        <option value="30" selected>Last 30 min</option>
+        <option value="60">Last 1 hour</option>
+      </select>
+    </div>
+    <div id="trend-results" class="table-wrap" style="display: none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Casino</th>
+            <th>Current RTP</th>
+            <th>Previous</th>
+            <th>Trend</th>
+            <th>Updates</th>
+          </tr>
+        </thead>
+        <tbody id="trend-table"></tbody>
+      </table>
+    </div>
+    <div id="trend-empty" style="color: var(--text-3); text-align: center; padding: 20px;">Enter a game name to see trend across all casinos</div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <h2>🔥 Top Values (Deduplicated)</h2>
+      <div class="filters">
+        <select class="casino-select" id="casino-filter">
+          <option value="">All Casinos</option>
+        </select>
+        <input type="text" class="search-box" id="search" placeholder="Search game...">
+        <button class="filter-btn active" data-filter="100">>100%</button>
+        <button class="filter-btn" data-filter="500">>500%</button>
+        <button class="filter-btn" data-filter="1000">>1000%</button>
+        <button class="filter-btn" data-filter="fresh">Fresh</button>
+        <button class="filter-btn" data-filter="500">>500%</button>
+        <button class="filter-btn" data-filter="1000">>1000%</button>
+        <button class="filter-btn" data-filter="up">↑ Up</button>
+        <button class="filter-btn" data-filter="down">↓ Down</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Casino</th>
+            <th>Game</th>
+            <th>Bucket</th>
+            <th>RTP %</th>
+            <th>Trend</th>
+            <th>Updated</th>
+          </tr>
+        </thead>
+        <tbody id="games-table">
+          <tr><td colspan="6" class="loading">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    let allGames = [];
+    let currentFilter = 'all';
+    let searchTerm = '';
+    let casinoFilter = '';
+    
+    async function loadData() {
+      try {
+        // Use new deduplicated endpoint
+        const response = await fetch('/api/top-values?limit=100&hours=1');
+        const data = await response.json();
+        
+        const games = data.games || [];
+        
+        // KPIs
+        const highest = games.length > 0 ? Math.max(...games.map(g => g.value)) : 0;
+        document.getElementById('highest-rtp').textContent = highest.toFixed(0) + '%';
+        document.getElementById('high-500').textContent = games.filter(g => g.value >= 500 && g.value < 1000).length;
+        document.getElementById('extreme-1000').textContent = games.filter(g => g.value >= 1000).length;
+        document.getElementById('total-games').textContent = games.length;
+        
+        if (games.length > 0) {
+          const avg = games.reduce((sum, g) => sum + g.value, 0) / games.length;
+          document.getElementById('avg-rtp').textContent = avg.toFixed(0) + '%';
+        }
+        
+        // Sources (from overview for status)
+        const overviewRes = await fetch('/api/overview');
+        const overview = await overviewRes.json();
+        const sources = overview.sources || [];
+        const activeSources = sources.filter(s => s.runtime?.active).length;
+        document.getElementById('live-sources').textContent = activeSources + '/' + sources.length;
+        
+        const sourcesHtml = sources.map(s => `
+          <div class="source-card" title="Last: ${s.last_ok_at || 'N/A'}">
+            <div class="source-name">${s.source_key.replace('-live-rtp', '')}</div>
+            <div class="source-dot ${s.runtime?.active ? 'ok' : 'error'}"></div>
+          </div>
+        `).join('');
+        document.getElementById('sources').innerHTML = sourcesHtml;
+        
+        // Populate casino filter
+        const casinos = [...new Set(games.map(g => g.casino_name))].sort();
+        const casinoSelect = document.getElementById('casino-filter');
+        const currentVal = casinoSelect.value;
+        casinoSelect.innerHTML = '<option value="">All Casinos</option>' + 
+          casinos.map(c => `<option value="${c}">${c}</option>`).join('');
+        casinoSelect.value = currentVal;
+        
+        // Games - use the new deduplicated data
+        allGames = games;
+        renderGames();
+        
+      } catch (err) {
+        console.error('Error:', err);
+      }
+    }
+    
+    function renderTrendDots(history) {
+      if (!history || history.length === 0) return '<span class="trend-badge flat">→ 0</span>';
+      
+      const dots = history.slice(0, 5).map((val, i, arr) => {
+        if (i === 0) return '';
+        const prev = arr[i-1];
+        const diff = val - prev;
+        const cls = diff > 1 ? 'up' : diff < -1 ? 'down' : 'flat';
+        return `<span class="trend-dot ${cls}"></span>`;
+      }).join('');
+      
+      const current = history[0];
+      const prev = history[1] || current;
+      const delta = current - prev;
+      const badgeClass = delta > 1 ? 'up' : delta < -1 ? 'down' : 'flat';
+      const arrow = delta > 1 ? '↑' : delta < -1 ? '↓' : '→';
+      
+      return `
+        <div class="trend-badge ${badgeClass}">
+          ${arrow} ${Math.abs(delta).toFixed(1)}%
+        </div>
+        <div class="trend-dots" title="History: ${history.join(' → ')}">
+          ${dots}
+        </div>
+      `;
+    }
+    
+    function renderGames() {
+      let filtered = allGames;
+      
+      if (currentFilter === '500') filtered = allGames.filter(g => g.value >= 500 && g.value < 1000);
+      else if (currentFilter === '1000') filtered = allGames.filter(g => g.value >= 1000);
+      else if (currentFilter === 'up') filtered = allGames.filter(g => g.trend_delta > 1);
+      else if (currentFilter === 'down') filtered = allGames.filter(g => g.trend_delta < -1);
+      else if (currentFilter === 'fresh') {
+        // Only games updated in last 5 minutes - NOW only
+        const now = Date.now();
+        filtered = allGames.filter(g => {
+          const age = now - new Date(g.observed_at).getTime();
+          return age < 5 * 60 * 1000; // 5 minutes - NOW only
+        });
+      }
+      else if (currentFilter === '100') filtered = allGames.filter(g => g.value >= 100);
+      
+      if (searchTerm) {
+        filtered = filtered.filter(g => 
+          g.game_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          g.casino_name?.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+      }
+      
+      // Filter by casino
+      if (casinoFilter) {
+        filtered = filtered.filter(g => g.casino_name === casinoFilter);
+      }
+      
+      filtered = filtered.slice(0, 80);
+      
+      if (filtered.length === 0) {
+        document.getElementById('games-table').innerHTML = '<tr><td colspan="5" class="empty">No games match</td></tr>';
+        return;
+      }
+      
+      const gamesHtml = filtered.map((g, idx) => {
+        const rtpClass = g.value >= 1000 ? 'spike' : g.value >= 500 ? 'high' : g.value >= 100 ? 'medium' : g.value >= 90 ? 'normal' : 'low';
+        const bucketLabel = g.bucket_key?.includes('hourly') ? 'hourly' : g.bucket_key?.includes('daily') ? 'daily' : g.bucket_key || '-';
+        const bucketClass = g.bucket_key?.includes('hourly') ? 'hourly' : g.bucket_key?.includes('daily') ? 'daily' : '';
+        const time = new Date(g.observed_at).toLocaleTimeString();
+        const topRowClass = idx < 3 ? 'top-row' : '';
+        
+        return `
+          <tr class="${topRowClass}">
+            <td><span class="casino-tag">${g.casino_name}</span></td>
+            <td>${g.game_name}</td>
+            <td><span class="bucket-tag ${bucketClass}">${bucketLabel}</span></td>
+            <td class="rtp ${rtpClass}">${g.value.toFixed(2)}%</td>
+            <td>${renderTrendDots(g.trend_history)}</td>
+            <td class="timestamp mono">${time}</td>
+          </tr>
+        `;
+      }).join('');
+      
+      document.getElementById('games-table').innerHTML = gamesHtml;
+    }
+    
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderGames();
+      });
+    });
+    
+    document.getElementById('search').addEventListener('input', (e) => {
+      searchTerm = e.target.value;
+      renderGames();
+    });
+    
+    document.getElementById('casino-filter').addEventListener('change', (e) => {
+      casinoFilter = e.target.value;
+      renderGames();
+    });
+    
+    loadData();
+    setInterval(loadData, 30000);
+    
+    // Game Trend Search
+    async function searchTrend() {
+      const game = document.getElementById('trend-search').value.trim();
+      const minutes = document.getElementById('trend-minutes').value;
+      
+      if (!game) return;
+      
+      document.getElementById('trend-results').style.display = 'none';
+      document.getElementById('trend-empty').textContent = 'Loading...';
+      document.getElementById('trend-empty').style.display = 'block';
+      
+      try {
+        const res = await fetch(`/api/game-trend?name=${encodeURIComponent(game)}&minutes=${minutes}`);
+        const data = await res.json();
+        
+        if (!data.casinos || data.casinos.length === 0) {
+          document.getElementById('trend-empty').textContent = 'No data found for "' + game + '"';
+          return;
+        }
+        
+        const html = data.casinos.map(c => {
+          const trendClass = c.trend > 0 ? 'up' : c.trend < 0 ? 'down' : 'flat';
+          const trendArrow = c.trend > 0 ? '↑' : c.trend < 0 ? '↓' : '→';
+          const rtpClass = c.current_rtp >= 500 ? 'spike' : c.current_rtp >= 100 ? 'medium' : 'low';
+          
+          return `<tr>
+            <td><span class="casino-tag">${c.casino}</span></td>
+            <td class="rtp ${rtpClass}">${c.current_rtp.toFixed(2)}%</td>
+            <td>${c.previous_rtp.toFixed(2)}%</td>
+            <td><span class="trend-badge ${trendClass}">${trendArrow} ${Math.abs(c.trend).toFixed(1)}%</span></td>
+            <td class="mono">${c.updates}</td>
+          </tr>`;
+        }).join('');
+        
+        document.getElementById('trend-table').innerHTML = html;
+        document.getElementById('trend-empty').style.display = 'none';
+        document.getElementById('trend-results').style.display = 'block';
+        
+      } catch(err) {
+        document.getElementById('trend-empty').textContent = 'Error: ' + err.message;
+      }
+    }
+    
+    document.getElementById('trend-btn').addEventListener('click', searchTrend);
+    document.getElementById('trend-search').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchTrend();
+    }); // 30s instead of 10s to reduce load
+  </script>
+</body>
+</html>
