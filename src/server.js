@@ -4,6 +4,31 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Rate limiting
+const rateLimitMap = new Map();
+const RATE_LIMIT = 100; // max requests per window
+const RATE_WINDOW_MS = 60_000; // 1 minute window
+
+function rateLimit(req, res, next) {
+  const ip = req.ip || req.connection.remoteAddress || 'unknown';
+  const now = Date.now();
+  const record = rateLimitMap.get(ip) || { count: 0, windowStart: now };
+  
+  if (now - record.windowStart > RATE_WINDOW_MS) {
+    record.count = 1;
+    record.windowStart = now;
+  } else {
+    record.count++;
+  }
+  
+  rateLimitMap.set(ip, record);
+  
+  if (record.count > RATE_LIMIT) {
+    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+  }
+  next();
+}
+
 // Simple API cache
 const cache = {
   overview: { data: null, timestamp: 0 },
@@ -159,7 +184,24 @@ function decorateOverview(overview, engine) {
 
 export function startServer(ctx, engine) {
   const app = express();
-
+  
+  // Middleware
+  app.use(express.json());
+  
+  // CORS headers
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(200);
+    }
+    next();
+  });
+  
+  // Rate limiting
+  app.use('/api/', rateLimit);
+  
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, startedAt: ctx.startedAt, sources: engine.sources.length });
   });
@@ -176,19 +218,19 @@ export function startServer(ctx, engine) {
   });
 
   app.get('/api/trends', (req, res) => {
-    const hours = Number(req.query.hours || 24);
+    const hours = Math.min(Math.max(Number(req.query.hours) || 24, 1), 168);
     res.json({ items: ctx.db.getTrends(hours) });
   });
 
   // Games under 100% RTP
   app.get('/api/games/cold', (req, res) => {
-    const limit = Number(req.query.limit || 50);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 500);
     res.json({ cold: ctx.db.getColdGames(limit) });
   });
 
   // Games over 100% RTP
   app.get('/api/games/hot', (req, res) => {
-    const limit = Number(req.query.limit || 50);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 500);
     res.json({ hot: ctx.db.getHotGames(limit) });
   });
 
@@ -210,8 +252,8 @@ export function startServer(ctx, engine) {
 
   // NEW: Top values with proper deduplication and history
   app.get('/api/top-values', (req, res) => {
-    const limit = Number(req.query.limit) || 50;
-    const hours = Number(req.query.hours) || 1;
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 500);
+    const hours = Math.min(Math.max(Number(req.query.hours) || 1, 1), 168);
     
     // Use cache if fresh
     if (cache.topValues.data && Date.now() - cache.topValues.timestamp < CACHE_TTL) {
@@ -226,7 +268,7 @@ export function startServer(ctx, engine) {
   // NEW: Game trend across all casinos
   app.get('/api/game-trend', (req, res) => {
     const gameName = req.query.game || req.query.name;
-    const minutes = Number(req.query.minutes) || 30;
+    const minutes = Math.min(Math.max(Number(req.query.minutes) || 30, 1), 1440);
     
     if (!gameName) {
       return res.status(400).json({ error: 'Missing game or name parameter' });

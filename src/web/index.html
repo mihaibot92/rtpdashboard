@@ -1,410 +1,2006 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ro">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RTP Monitor</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <meta name="description" content="Fortuno RTP Monitor - Live Intelligence Terminal pentru monitorizarea în timp real a RTP-ului sloturilor din cazinourile online românești.">
+  <meta name="robots" content="index, follow">
+  
+  <!-- Open Graph -->
+  <meta property="og:title" content="Fortuno RTP | Live Intelligence Terminal">
+  <meta property="og:description" content="Monitorizare RTP live pentru sloturi cazinouri online">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rtp.viatron.ro">
+  <meta property="og:image" content="https://rtp.viatron.ro/og-image.png">
+  
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fortuno RTP | Live Intelligence Terminal">
+  <meta name="twitter:description" content="Monitorizare RTP live pentru sloturi cazinouri online">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="/favicon.png">
+  
+  <title>Fortuno RTP | Live Intelligence Terminal</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
     :root {
-      --bg: #0D0D0F;
-      --surface: #16161A;
-      --surface-elevated: #1E1E24;
-      --border: #2A2A32;
-      --coral: #F472B6;
-      --blue: #60A5FA;
-      --success: #34D399;
-      --warning: #FBBF24;
-      --danger: #EF4444;
-      --text: #FFFFFF;
-      --text-2: #9CA3AF;
-      --text-3: #6B7280;
+      /* Crucix-inspired Color Palette */
+      --bg-primary: #020408;
+      --panel-dark: rgba(6, 14, 22, 0.82);
+      --glass: rgba(10, 20, 32, 0.55);
+      --surface: var(--panel-dark);
+      --surface-elevated: rgba(16, 24, 32, 0.9);
+      --border: rgba(100, 240, 200, 0.12);
+      --border-active: rgba(100, 240, 200, 0.30);
+      --cyan: #64f0c8;
+      --cyan-dim: rgba(100, 240, 200, 0.6);
+      --blue: #44ccff;
+      --accent-secondary: #44ccff;
+      --amber: #ffb84c;
+      --red: #ff5f63;
+      --green: #10B981;
+      --text-primary: #e8f4f0;
+      --text-secondary: #7a9a92;
+      --text-tertiary: #9abaae;
+      --glow-cyan: rgba(100, 240, 200, 0.15);
+      --glow-blue: rgba(68, 204, 255, 0.12);
     }
+    
+    /* Desktop Font Sizes */
+    html { font-size: 14px; }
+    
     body {
-      font-family: 'Inter', -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
       min-height: 100vh;
-      padding: 20px;
-      background: radial-gradient(ellipse at 20% 0%, rgba(244,114,182,0.12) 0%, transparent 50%), radial-gradient(ellipse at 80% 0%, rgba(96,165,250,0.08) 0%, transparent 40%), var(--bg);
+      overflow-x: hidden;
+      font-size: 14px;
+      line-height: 1.5;
     }
-    h1 { font-size: 24px; font-weight: 800; margin-bottom: 20px; background: linear-gradient(135deg, var(--coral), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
-    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; }
-    .kpi-card.critical { grid-column: span 2; border-color: var(--coral); box-shadow: 0 0 20px rgba(244,114,182,0.2); }
-    .kpi-card.important { border-width: 2px; }
-    .kpi-label { font-size: 10px; text-transform: uppercase; font-weight: 600; color: var(--text-3); margin-bottom: 6px; }
-    .kpi-value { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1.1; }
-    .kpi-value.coral { color: var(--coral); }
-    .kpi-value.danger { color: var(--danger); }
-    .kpi-value.success { color: var(--success); }
-    .kpi-value.blue { color: var(--blue); }
-    .section { margin-bottom: 24px; }
-    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
-    .section h2 { font-size: 14px; font-weight: 700; }
-    .filters { display: flex; gap: 6px; flex-wrap: wrap; }
-    .filter-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-2); padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s; }
-    .filter-btn:hover { border-color: var(--coral); color: var(--text); }
-    .filter-btn.active { background: var(--coral); border-color: var(--coral); color: white; }
-    .search-box { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 12px; width: 180px; }
-    .search-box:focus { outline: none; border-color: var(--coral); }
-    .casino-select { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 12px; min-width: 140px; }
-    .casino-select:focus { outline: none; border-color: var(--coral); }
-    .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
-    .source-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
-    .source-name { font-size: 9px; text-transform: uppercase; font-weight: 600; color: var(--text-3); margin-bottom: 4px; }
-    .source-dot { width: 8px; height: 8px; border-radius: 50%; margin: 0 auto; }
-    .source-dot.ok { background: var(--success); box-shadow: 0 0 6px var(--success); }
-    .source-dot.error { background: var(--danger); }
-    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    table { width: 100%; border-collapse: collapse; }
-    th { background: var(--surface-elevated); padding: 12px 14px; text-align: left; font-size: 10px; text-transform: uppercase; font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--border); }
-    td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 12px; }
-    tr:hover { background: var(--surface-elevated); }
-    tr:last-child td { border-bottom: none; }
-    .casino-tag { display: inline-block; background: var(--surface-elevated); padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; color: var(--text-2); }
-    .bucket-tag { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; background: var(--surface-elevated); color: var(--text-3); }
-    .bucket-tag.hourly { background: rgba(96,165,250,0.2); color: var(--blue); }
-    .bucket-tag.daily { background: rgba(251,191,36,0.2); color: var(--warning); }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-    .rtp { font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-    .rtp.spike { color: var(--coral); }
-    .rtp.high { color: var(--danger); }
-    .rtp.medium { color: var(--warning); }
-    .rtp.low { color: var(--blue); }
-    .rtp.normal { color: var(--success); }
-    .trend-badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
-    .trend-badge.up { background: rgba(52,211,153,0.15); color: var(--success); }
-    .trend-badge.down { background: rgba(239,68,68,0.15); color: var(--danger); }
-    .trend-badge.flat { background: rgba(156,163,175,0.15); color: var(--text-2); }
-    .trend-arrow { font-size: 9px; }
-    .timestamp { color: var(--text-3); font-size: 11px; }
-    .empty, .loading { color: var(--text-3); text-align: center; padding: 30px; }
-    .top-row td { background: linear-gradient(90deg, rgba(244,114,182,0.08), transparent); }
-    .top-row .rtp { font-size: 15px; }
-    .trend-dots { display: flex; gap: 2px; align-items: center; }
-    .trend-dot { width: 6px; height: 6px; border-radius: 50%; }
-    .trend-dot.up { background: var(--success); }
-    .trend-dot.down { background: var(--danger); }
-    .trend-dot.flat { background: var(--text-3); }
-    @media (max-width: 768px) { .kpi-grid { grid-template-columns: 1fr 1fr; } .kpi-card.critical { grid-column: span 2; } .sources-grid { grid-template-columns: repeat(3, 1fr); } .table-wrap { overflow-x: auto; } table { min-width: 500px; } h1 { font-size: 20px; } }
+    
+    /* Accessibility */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    
+    .skip-link {
+      position: absolute;
+      top: -40px;
+      left: 0;
+      background: var(--cyan);
+      color: var(--bg-primary);
+      padding: 8px 16px;
+      z-index: 1000;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    
+    .skip-link:focus {
+      top: 0;
+    }
+    
+    /* Focus styles */
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    
+    /* Typography Scale Desktop */
+    h1, .hero-title { font-size: 34px; font-weight: 700; }
+    h2, .section-title { font-size: 22px; font-weight: 600; }
+    h3, .card-title { font-size: 16px; font-weight: 600; }
+    .body-text { font-size: 14px; }
+    .meta, .label-small { font-size: 11px; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: 0.05em; }
+    .rtp-value-large { font-size: 24px; font-family: 'IBM Plex Mono', monospace; font-weight: 700; }
+    
+    /* Background Effects */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, var(--glow-cyan) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, var(--glow-blue) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(80, 200, 180, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(80, 200, 180, 0.02) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    
+    .app-container {
+      display: grid;
+      grid-template-columns: 240px 1fr 340px;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+      gap: 0;
+      position: relative;
+      z-index: 1;
+    }
+    
+    /* Top Bar */
+    .top-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    
+    .brand-name {
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+    
+    .brand-name span { color: var(--cyan); }
+    
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+    
+    .status-dot.warning { background: var(--amber); }
+    .status-dot.danger { background: var(--red); }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--glass) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+    }
+    
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.2s ease;
+    }
+    
+    .badge.cyan { background: rgba(100, 240, 200, 0.15); color: var(--cyan); border: 1px solid var(--border-active); }
+    .badge.amber { background: rgba(255, 184, 76, 0.15); color: var(--amber); border: 1px solid rgba(255, 184, 76, 0.3); }
+    .badge.red { background: rgba(255, 95, 99, 0.15); color: var(--red); border: 1px solid rgba(255, 95, 99, 0.3); }
+    .badge.green { background: rgba(16, 185, 129, 0.15); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.3); }
+    
+    /* Premium CTA */
+    .premium-cta {
+      background: linear-gradient(135deg, rgba(100, 240, 200, 0.08), rgba(68, 204, 255, 0.08));
+      border: 1px solid rgba(100, 240, 200, 0.15);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      margin-top: 24px;
+    }
+    
+    .premium-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+    
+    .premium-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+    
+    .premium-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+    
+    .premium-btn {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+    
+    .premium-btn:hover {
+      background: var(--cyan);
+      color: var(--bg-primary);
+    }
+    
+    /* Left Sidebar */
+    .left-sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      overflow-y: auto;
+      max-height: calc(100vh - 57px);
+    }
+    
+    .sidebar-section {
+      margin-bottom: 24px;
+    }
+    
+    .sidebar-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .filter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    
+    .filter-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    
+    .filter-item:hover {
+      background: rgba(80, 200, 180, 0.08);
+      color: var(--text-primary);
+    }
+    
+    .filter-item.active {
+      background: rgba(80, 200, 180, 0.12);
+      color: var(--cyan);
+      border: 1px solid var(--border-active);
+    }
+    
+    .filter-count {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+    
+    .range-slider {
+      width: 100%;
+      margin-top: 8px;
+    }
+    
+    /* Main Content */
+    .main-content {
+      padding: 24px;
+      overflow-y: auto;
+      max-height: calc(100vh - 57px);
+    }
+    
+    /* Glassmorphism Panels */
+    .hero-panel, .kpi-card, .data-panel, .left-sidebar, .right-sidebar {
+      background: var(--panel-dark);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+    
+    .hero-panel::before, .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0.5;
+    }
+    
+    .hero-panel {
+      padding: 28px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .hero-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 34px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+    
+    .hero-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+    
+    /* Trial Banner */
+    .trial-banner {
+      background: linear-gradient(135deg, rgba(100, 240, 200, 0.1), rgba(68, 204, 255, 0.1));
+      border: 1px solid rgba(100, 240, 200, 0.2);
+      border-radius: 14px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    
+    .trial-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .trial-icon {
+      font-size: 24px;
+    }
+    
+    .trial-text {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .trial-text strong {
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+    
+    .trial-text span {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    
+    .trial-btn {
+      background: var(--cyan);
+      color: var(--bg-primary);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .trial-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(100, 240, 200, 0.3);
+    }
+    
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    
+    .kpi-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0.3;
+    }
+    
+    .kpi-card:hover {
+      border-color: var(--border-active);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 20px var(--glow-cyan);
+    }
+    
+    /* Top recommendation pulse */
+    #hot-slot-1 {
+      animation: card-pulse 2s ease-in-out infinite;
+      border-color: rgba(100, 240, 200, 0.3);
+    }
+    
+    @keyframes card-pulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(100, 240, 200, 0);
+        border-color: rgba(100, 240, 200, 0.2);
+      }
+      50% {
+        box-shadow: 0 0 30px 4px rgba(100, 240, 200, 0.25);
+        border-color: rgba(100, 240, 200, 0.5);
+      }
+    }
+    
+    .kpi-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+      background: rgba(100, 240, 200, 0.1);
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    
+    .kpi-value {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    
+    .kpi-value.cyan { color: var(--cyan); }
+    .kpi-value.amber { color: var(--amber); }
+    .kpi-value.green { color: var(--green); }
+    .kpi-value.red { color: var(--red); }
+    
+    .kpi-slot-name {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: normal;
+      overflow: visible;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+    
+    .kpi-slot-rtp {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin: 15px 0;
+      line-height: 1;
+      text-align: center;
+    }
+    
+    .kpi-slot-sanse {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    
+    .kpi-slot-name.loading,
+    .kpi-slot-rtp.loading,
+    .kpi-slot-casino.loading {
+      min-height: 20px;
+    }
+    
+    .kpi-slot-name.loading::after,
+    .kpi-slot-rtp.loading::after {
+      content: '';
+      display: block;
+      height: 20px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--glass) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+    }
+    
+    .kpi-slot-name.loading::after { width: 80%; }
+    .kpi-slot-rtp.loading::after { width: 60%; }
+    
+    .kpi-slot-casino {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .kpi-trend {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+    
+    .kpi-trend.up { color: var(--green); }
+    .kpi-trend.down { color: var(--red); }
+    
+    /* Data Table */
+    .data-panel {
+      background: var(--panel-dark);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .panel-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+    }
+    
+    .search-input {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      color: var(--text-primary);
+      width: 220px;
+      transition: all 0.2s;
+    }
+    
+    .search-input:focus {
+      outline: none;
+      border-color: var(--border-active);
+      box-shadow: 0 0 0 3px var(--glow-cyan);
+    }
+    
+    .search-input::placeholder { color: var(--text-tertiary); }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    th {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-tertiary);
+      text-align: left;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    
+    td {
+      font-size: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.15s ease;
+    }
+    
+    tr:hover td {
+      background: rgba(100, 240, 200, 0.12);
+    }
+    
+    .col-casino { width: 12%; }
+    .col-game { width: 28%; }
+    .col-rtp { width: 10%; text-align: right; }
+    .col-trend { width: 12%; }
+    .col-time { width: 10%; text-align: right; }
+    
+    .casino-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 4px 10px;
+      background: rgba(100, 240, 200, 0.08);
+      border: 1px solid rgba(100, 240, 200, 0.15);
+      border-radius: 6px;
+      color: var(--cyan);
+    }
+    
+    .rtp-value {
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    
+    .rtp-value.high { color: var(--cyan); }
+    .rtp-value.spike { color: var(--amber); }
+    .rtp-value.normal { color: var(--text-secondary); }
+    
+    .trend-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    
+    .trend-indicator.up { background: rgba(16, 185, 129, 0.15); color: var(--green); }
+    .trend-indicator.down { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+    .trend-indicator.flat { background: rgba(232, 232, 236, 0.08); color: var(--text-tertiary); }
+    
+    .time-value {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+    
+    /* Right Sidebar */
+    .right-sidebar {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 20px 16px;
+      overflow-y: auto;
+      max-height: calc(100vh - 57px);
+    }
+    
+    .feed-item {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: var(--bg-secondary);
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+    
+    .feed-item:hover {
+      border-color: var(--border);
+    }
+    
+    .feed-item.spike {
+      border-left: 2px solid var(--cyan);
+    }
+    
+    .feed-item.drop {
+      border-left: 2px solid var(--red);
+    }
+    
+    .feed-item.alert {
+      border-left: 2px solid var(--amber);
+    }
+    
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    
+    .feed-game {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .feed-casino {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+    }
+    
+    .feed-value {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    
+    .feed-value.negative { color: var(--red); }
+    
+    .feed-time {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+    
+    /* Mobile Responsive */
+    @media (max-width: 1200px) {
+      .app-container {
+        grid-template-columns: 1fr 280px;
+      }
+      .left-sidebar { display: flex; }
+    }
+    
+    /* Touch improvements */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    
+    button:active {
+      transform: scale(0.97);
+      opacity: 0.9;
+    }
+    
+    /* Mobile menu backdrop */
+    .mobile-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 140;
+    }
+    
+    .mobile-backdrop.open {
+      display: block;
+    }
+    
+    /* Close button for mobile sidebar */
+    .sidebar-close-btn {
+      display: none;
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text-primary);
+      font-size: 18px;
+      cursor: pointer;
+      z-index: 160;
+    }
+    
+    @media (max-width: 768px) {
+      .sidebar-close-btn {
+        display: block;
+      }
+    }
+    
+    /* Mobile: 768px and below */
+    @media (max-width: 768px) {
+      /* More intense pulse on mobile */
+      #hot-slot-1 {
+        animation: card-pulse-mobile 1.5s ease-in-out infinite;
+      }
+      
+      @keyframes card-pulse-mobile {
+        0%, 100% {
+          box-shadow: 0 0 0 0 rgba(100, 240, 200, 0);
+          border-color: rgba(100, 240, 200, 0.3);
+        }
+        50% {
+          box-shadow: 0 0 25px 5px rgba(100, 240, 200, 0.3);
+          border-color: rgba(100, 240, 200, 0.6);
+        }
+      }
+      
+      /* Mobile Font Sizes */
+      html { font-size: 13px !important; }
+      
+      /* Typography Mobile */
+      h1, .hero-title { font-size: 26px !important; }
+      h2, .section-title { font-size: 18px !important; }
+      h3, .card-title { font-size: 14px !important; }
+      .body-text { font-size: 13px !important; }
+      .meta, .label-small { font-size: 10px !important; }
+      .rtp-value-large { font-size: 20px !important; }
+      
+      /* Reset body */
+      html, body {
+        overflow-x: hidden !important;
+        min-height: 100vh !important;
+      }
+      
+      /* App container - full width */
+      .app-container {
+        display: flex !important;
+        flex-direction: column !important;
+        grid-template-columns: 1fr !important;
+        grid-template-rows: auto 1fr auto !important;
+        min-height: 100vh !important;
+        padding-bottom: 20px;
+      }
+      
+      /* Top bar - sticky on top */
+      .top-bar {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 100 !important;
+        flex-wrap: wrap !important;
+        padding: 12px 16px !important;
+        gap: 10px !important;
+      }
+      
+      .brand {
+        width: 100% !important;
+        justify-content: flex-start !important;
+      }
+      
+      .brand-name {
+        font-size: 18px !important;
+      }
+      
+      .status-bar {
+        width: 100% !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 12px !important;
+      }
+      
+      .status-item {
+        font-size: 14px !important;
+        gap: 6px !important;
+      }
+      
+      .status-item span:last-child {
+        display: inline !important;
+      }
+      
+      .badge {
+        font-size: 12px !important;
+        padding: 6px 12px !important;
+      }
+      
+      /* Mobile menu button */
+      .mobile-menu-btn {
+        display: flex !important;
+        margin-right: 12px;
+      }
+      
+      /* Left sidebar - slide in from left */
+      .left-sidebar {
+        display: none !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 85vw !important;
+        max-width: 300px !important;
+        height: 100vh !important;
+        z-index: 150 !important;
+        background: var(--surface) !important;
+        padding: 70px 16px 20px !important;
+        overflow-y: auto !important;
+      }
+      
+      .left-sidebar.open {
+        display: block !important;
+      }
+      
+      /* Right sidebar - hide on mobile */
+      .right-sidebar {
+        display: none !important;
+      }
+      
+      /* Main content - full width, scrollable */
+      .main-content {
+        width: 100% !important;
+        max-width: 100vw !important;
+        padding: 16px !important;
+        overflow-x: hidden !important;
+      }
+      
+      /* Hero panel */
+      .hero-panel {
+        padding: 16px !important;
+        margin-bottom: 16px !important;
+      }
+      
+      .hero-title {
+        font-size: 18px !important;
+        line-height: 1.3 !important;
+      }
+      
+      .hero-subtitle {
+        font-size: 11px !important;
+      }
+      
+      /* KPI Grid - 2 columns */
+      .kpi-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 12px !important;
+        margin-bottom: 16px !important;
+      }
+      
+      .kpi-card {
+        padding: 16px 12px !important;
+      }
+      
+      .kpi-label {
+        font-size: 12px !important;
+      }
+      
+      .kpi-slot-name {
+        font-size: 14px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      
+      .kpi-slot-rtp {
+        font-size: 20px !important;
+      }
+      
+      /* Data panel */
+      .data-panel {
+        overflow-x: hidden !important;
+        width: 100% !important;
+      }
+      
+      .panel-header {
+        flex-direction: column !important;
+        gap: 10px !important;
+      }
+      
+      /* Table - responsive */
+      table {
+        width: 100% !important;
+        min-width: auto !important;
+        display: block !important;
+      }
+      
+      thead {
+        display: none !important;
+      }
+      
+      tbody, tr, td {
+        display: block !important;
+        width: 100% !important;
+      }
+      
+      tr {
+        padding: 10px 0 !important;
+        border-bottom: 1px solid var(--border) !important;
+        margin-bottom: 8px !important;
+        cursor: pointer !important;
+      }
+      
+      td {
+        padding: 10px 12px !important;
+        text-align: left !important;
+        border: none !important;
+        font-size: 16px !important;
+      }
+      
+      td::before {
+        content: attr(data-label);
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 12px;
+        color: var(--text-tertiary);
+        text-transform: uppercase;
+        display: block;
+        margin-bottom: 4px;
+      }
+      
+      .col-casino { width: auto; }
+      .col-game { width: auto; }
+      .col-rtp { width: auto; }
+      .col-trend { width: auto; }
+      .col-time { width: auto; }
+      
+      /* Search inputs */
+      .search-input, #game-lookup {
+        width: 100% !important;
+        font-size: 16px !important;
+        padding: 14px 16px !important;
+      }
+      
+      #lookup-btn, .filter-btn {
+        width: 100% !important;
+        margin-top: 12px;
+        padding: 14px 20px !important;
+        font-size: 16px !important;
+        min-height: 48px !important;
+        touch-action: manipulation;
+      }
+      
+      /* Lookup result */
+      #lookup-result {
+        overflow-x: hidden !important;
+      }
+      
+      /* Loader */
+      .loader-overlay {
+        padding: 20px !important;
+      }
+      
+      .loader-terminal {
+        font-size: 10px !important;
+        padding: 0 10px !important;
+      }
+    }
+    
+    /* Very small screens - 400px */
+    @media (max-width: 400px) {
+      .hero-title {
+        font-size: 16px !important;
+      }
+      
+      .kpi-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      
+      .kpi-card {
+        padding: 12px !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+      }
+
+      .kpi-slot-name {
+        font-size: 14px !important;
+        line-height: 1.3 !important;
+      }
+      
+      .kpi-slot-rtp {
+        font-size: 22px !important;
+      }
+      
+      .kpi-slot-casino {
+        font-size: 10px !important;
+      }
+      
+      .badge {
+        font-size: 8px !important;
+        padding: 4px 8px !important;
+      }
+    }
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--border-active); }
+    
+    /* Loading */
+    .loading { text-align: center; padding: 40px; color: var(--text-tertiary); font-family: 'IBM Plex Mono', monospace; }
+    
+    /* Animations */
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+    
+    .scanline {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0.3;
+      animation: scanline 3s linear infinite;
+    }
+    
+    /* Loader Styles */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.8s ease-out, visibility 0.8s;
+    }
+    
+    .loader-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    
+    .loader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+    }
+    
+    .loader-ring-container {
+      position: relative;
+      width: 120px;
+      height: 120px;
+    }
+    
+    .loader-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+    }
+    
+    .loader-ring-outer {
+      inset: 0;
+      animation: loader-rotate 2s linear infinite;
+      border-color: transparent;
+      border-top-color: var(--cyan);
+    }
+    
+    .loader-ring-middle {
+      inset: -8px;
+      border: 1px solid var(--border);
+      animation: loader-rotate 3s linear infinite reverse;
+      border-color: transparent;
+      border-bottom-color: rgba(100, 240, 200, 0.15);
+    }
+    
+    .loader-ring-inner {
+      inset: -16px;
+      border: 1px solid rgba(100, 240, 200, 0.06);
+      border-radius: 50%;
+    }
+    
+    .loader-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--cyan);
+    }
+    
+    @keyframes loader-rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    
+    @keyframes loader-pulse {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.02); }
+    }
+    
+    .loader-terminal {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      text-align: left;
+      line-height: 1.8;
+      max-width: 400px;
+    }
+    
+    .loader-line {
+      opacity: 0;
+      animation: loader-fade-in 0.3s ease forwards;
+    }
+    
+    .loader-line:nth-child(1) { animation-delay: 0.3s; }
+    .loader-line:nth-child(2) { animation-delay: 0.6s; }
+    .loader-line:nth-child(3) { animation-delay: 1.0s; }
+    .loader-line:nth-child(4) { animation-delay: 1.4s; }
+    .loader-line:nth-child(5) { animation-delay: 1.8s; }
+    .loader-line:nth-child(6) { animation-delay: 2.2s; }
+    .loader-line:nth-child(7) { animation-delay: 2.6s; }
+    .loader-line:nth-child(8) { animation-delay: 2.9s; }
+    .loader-line:nth-child(9) { animation-delay: 3.2s; }
+    .loader-line:nth-child(10) { animation-delay: 3.5s; }
+    .loader-line:nth-child(11) { animation-delay: 3.8s; }
+    
+    @keyframes loader-fade-in {
+      from { opacity: 0; transform: translate%(-10px); }
+      to { opacity: 1; transform: translate%(0); }
+    }
+    
+    .loader-line-final {
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(80, 200, 180, 0.3);
+    }
+    
+    .loader-line-terminal {
+      color: var(--cyan);
+      font-weight: 600;
+      font-size: 13px;
+      margin-top: 10px;
+      text-shadow: 0 0 15px rgba(80, 200, 180, 0.5);
+    }
+    
+    /* Scroll to Top Button */
+    #scroll-to-top {
+      display: flex;
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--cyan);
+      color: var(--bg-primary);
+      border: none;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(100, 240, 200, 0.3);
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    #scroll-to-top.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    #scroll-to-top:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(100, 240, 200, 0.4);
+    }
+    
+    @media (max-width: 768px) {
+      #scroll-to-top {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        bottom: 16px;
+        right: 16px;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>🎰 RTP Monitor</h1>
-  <div class="kpi-grid">
-    <div class="kpi-card critical">
-      <div class="kpi-label">🔥 Highest RTP</div>
-      <div class="kpi-value coral" id="highest-rtp">-</div>
-    </div>
-    <div class="kpi-card important">
-      <div class="kpi-label">⚡ >1000%</div>
-      <div class="kpi-value coral" id="extreme-1000">-</div>
-    </div>
-    <div class="kpi-card important">
-      <div class="kpi-label">🔥 >500%</div>
-      <div class="kpi-value danger" id="high-500">-</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">📡 Live</div>
-      <div class="kpi-value blue" id="live-sources">-</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">📊 Avg</div>
-      <div class="kpi-value success" id="avg-rtp">-</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">🎮 Games</div>
-      <div class="kpi-value" id="total-games">-</div>
-    </div>
-  </div>
-  <div class="section">
-    <div class="section-header">
-      <h2>📡 Sources</h2>
-    </div>
-    <div class="sources-grid" id="sources"></div>
-  </div>
-
-  <!-- Game Trend Search -->
-  <div class="section">
-    <div class="section-header">
-      <h2>📊 Game Trend Search</h2>
-    </div>
-    <div style="display: flex; gap: 10px; margin-bottom: 16px;">
-      <input type="text" class="search-box" id="trend-search" placeholder="Enter game name (e.g. Book of RA)" style="width: 300px;">
-      <button class="filter-btn" id="trend-btn" style="background: var(--coral); border-color: var(--coral); color: white;">Search</button>
-      <select class="casino-select" id="trend-minutes">
-        <option value="15">Last 15 min</option>
-        <option value="30" selected>Last 30 min</option>
-        <option value="60">Last 1 hour</option>
-      </select>
-    </div>
-    <div id="trend-results" class="table-wrap" style="display: none;">
-      <table>
-        <thead>
-          <tr>
-            <th>Casino</th>
-            <th>Current RTP</th>
-            <th>Previous</th>
-            <th>Trend</th>
-            <th>Updates</th>
-          </tr>
-        </thead>
-        <tbody id="trend-table"></tbody>
-      </table>
-    </div>
-    <div id="trend-empty" style="color: var(--text-3); text-align: center; padding: 20px;">Enter a game name to see trend across all casinos</div>
-  </div>
-
-  <div class="section">
-    <div class="section-header">
-      <h2>🔥 Top Values (Deduplicated)</h2>
-      <div class="filters">
-        <select class="casino-select" id="casino-filter">
-          <option value="">All Casinos</option>
-        </select>
-        <input type="text" class="search-box" id="search" placeholder="Search game...">
-        <button class="filter-btn active" data-filter="100">>100%</button>
-        <button class="filter-btn" data-filter="500">>500%</button>
-        <button class="filter-btn" data-filter="1000">>1000%</button>
-        <button class="filter-btn" data-filter="fresh">Fresh</button>
-        <button class="filter-btn" data-filter="500">>500%</button>
-        <button class="filter-btn" data-filter="1000">>1000%</button>
-        <button class="filter-btn" data-filter="up">↑ Up</button>
-        <button class="filter-btn" data-filter="down">↓ Down</button>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  
+  <!-- Mobile menu backdrop -->
+  <div class="mobile-backdrop" id="mobile-backdrop" onclick="toggleMobileMenu()"></div>
+  
+  <!-- Loading Overlay -->
+  <div id="loader" class="loader-overlay">
+    <div class="loader-content">
+      <div class="loader-ring-container">
+        <div class="loader-ring loader-ring-outer"></div>
+        <div class="loader-ring loader-ring-middle"></div>
+        <div class="loader-ring loader-ring-inner"></div>
+        <div class="loader-center">FortunoAI</div>
+      </div>
+      <div class="loader-terminal">
+        <div class="loader-line" id="loader-line-1">INITIALIZING Fortuno RTP INTELLIGENCE CORE</div>
+        <div class="loader-line" id="loader-line-2">BOOTING REAL-TIME SIGNAL ANALYSIS ENGINE...</div>
+        <div class="loader-line" id="loader-line-3">├─ INGESTING CASINO STREAMS · PROVIDER MATRICES · LIVE RTP STATES</div>
+        <div class="loader-line" id="loader-line-4">├─ ACTIVATING AI ASSISTED PATTERN RECOGNITION · TREND SCORING</div>
+        <div class="loader-line" id="loader-line-5">├─ LOADING PROBABILISTIC MODELS · ANOMALY DETECTION</div>
+        <div class="loader-line" id="loader-line-6">├─ CALIBRATING RANKING ENGINE · OPPORTUNITY INDE%</div>
+        <div class="loader-line" id="loader-line-7">LIVE SWEEP COMPLETE — <span id="loader-sources">--</span>/<span id="loader-max-sources">24</span> DATA CHANNELS VERIFIED</div>
+        <div class="loader-line" id="loader-line-8">ANOMALY DETECTION MATRI%: ACTIVE</div>
+        <div class="loader-line" id="loader-line-9">PREDICTIVE SCORING ENGINE: ACTIVE</div>
+        <div class="loader-line loader-line-final" id="loader-line-10">REAL-TIME RTP INTELLIGENCE: ONLINE</div>
+        <div class="loader-line loader-line-terminal" id="loader-line-11">TERMINAL ACTIVE</div>
       </div>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Casino</th>
-            <th>Game</th>
-            <th>Bucket</th>
-            <th>RTP %</th>
-            <th>Trend</th>
-            <th>Updated</th>
-          </tr>
-        </thead>
-        <tbody id="games-table">
-          <tr><td colspan="6" class="loading">Loading...</td></tr>
-        </tbody>
-      </table>
-    </div>
   </div>
-  <script>
-    let allGames = [];
-    let currentFilter = 'all';
-    let searchTerm = '';
-    let casinoFilter = '';
-    
-    async function loadData() {
-      try {
-        // Use new deduplicated endpoint
-        const response = await fetch('/api/top-values?limit=100&hours=1');
-        const data = await response.json();
+
+  <div class="app-container">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="toggleMobileMenu()" style="background: none; border: none; color: var(--text-primary); cursor: pointer; padding: 4px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <img src="logo.png" alt="fortuno" width="30" height="30" style="max-width:30px;max-height:30px;width:auto;height:auto;">
+        <div class="brand-name">fortuno</div>
+      </div>
+      <div class="status-bar">
+        <div class="status-item">
+          <div class="status-dot"></div>
+          <span>SYNC</span>
+        </div>
+        <div class="status-item">
+          <span id="last-update">--:--:--</span>
+          <span>ULTIMUL UPDATE</span>
+        </div>
+        <div class="status-item">
+          <span id="casinos-count">0</span>
+          <span>CAZINO-URI</span>
+        </div>
+        <div class="status-item">
+          <span id="slots-count">0</span>
+          <span>JOCURI</span>
+        </div>
+        <div class="status-item">
+          <span id="avg-rtp">0%</span>
+          <span>ȘANSE MEDII DE CÂȘTIG</span>
+        </div>
+        <div class="badge cyan" id="regime-badge">ACTIV</div>
+      </div>
+    </header>
+
+    <!-- Left Sidebar -->
+    <aside class="left-sidebar">
+      <button class="sidebar-close-btn" onclick="toggleMobileMenu()">✕</button>
+      <div class="sidebar-section">
+        <div class="sidebar-title">Cazinouri</div>
+        <div class="filter-list" id="sources-list"></div>
+      </div>
+      
+      <div class="sidebar-section">
+        <div class="sidebar-title">RTP Range</div>
+        <input type="range" class="range-slider" id="rtp-range" min="0" max="1000" value="0">
+        <div style="display: flex; justify-content: space-between; margin-top: 8px; font-family: 'IBM Plex Mono'; font-size: 10px; color: var(--text-tertiary);">
+          <span>0%</span>
+          <span id="range-value">>0%</span>
+          <span>1000%+</span>
+        </div>
+      </div>
+      
+      <div class="sidebar-section">
+        <div class="sidebar-title">Signal Regime</div>
+        <div class="filter-list">
+          <div class="filter-item active" data-regime="all">Toate</div>
+          <div class="filter-item" data-regime="hot">⚡ Fierbinte</div>
+          <div class="filter-item" data-regime="rising">↑ În Creștere</div>
+          <div class="filter-item" data-regime="falling">↓ În Scădere</div>
+          <div class="filter-item" data-regime="stable">→ Stabil</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content" class="main-content">
+      <!-- Hero Panel -->
+      <div class="hero-panel">
+        <div class="scanline"></div>
+        <h1 class="hero-title">Top jocuri</h1>
+        <p class="hero-subtitle">Top jocuri cu cele mai mari șanse de câștig.</p>
         
-        const games = data.games || [];
-        
-        // KPIs
-        const highest = games.length > 0 ? Math.max(...games.map(g => g.value)) : 0;
-        document.getElementById('highest-rtp').textContent = highest.toFixed(0) + '%';
-        document.getElementById('high-500').textContent = games.filter(g => g.value >= 500 && g.value < 1000).length;
-        document.getElementById('extreme-1000').textContent = games.filter(g => g.value >= 1000).length;
-        document.getElementById('total-games').textContent = games.length;
-        
-        if (games.length > 0) {
-          const avg = games.reduce((sum, g) => sum + g.value, 0) / games.length;
-          document.getElementById('avg-rtp').textContent = avg.toFixed(0) + '%';
-        }
-        
-        // Sources (from overview for status)
-        const overviewRes = await fetch('/api/overview');
-        const overview = await overviewRes.json();
-        const sources = overview.sources || [];
-        const activeSources = sources.filter(s => s.runtime?.active).length;
-        document.getElementById('live-sources').textContent = activeSources + '/' + sources.length;
-        
-        const sourcesHtml = sources.map(s => `
-          <div class="source-card" title="Last: ${s.last_ok_at || 'N/A'}">
-            <div class="source-name">${s.source_key.replace('-live-rtp', '')}</div>
-            <div class="source-dot ${s.runtime?.active ? 'ok' : 'error'}"></div>
+        <div class="kpi-grid">
+          <div class="kpi-card" id="hot-slot-1">
+            <div class="kpi-label">★ RECOMANDARE NR. 1 <span title="Bazat pe date live RTP" style="cursor:help;opacity:0.6;">ℹ️</span></div>
+            <div class="kpi-slot-name" id="slot-1-name">--</div>
+            <div class="kpi-slot-rtp" id="slot-1-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="slot-1-casino">--</div>
           </div>
-        `).join('');
-        document.getElementById('sources').innerHTML = sourcesHtml;
+          <div class="kpi-card" id="hot-slot-2">
+            <div class="kpi-label">★ RECOMANDARE NR. 2 <span title="Bazat pe date live RTP" style="cursor:help;opacity:0.7;">ℹ️</span></div>
+            <div class="kpi-slot-name" id="slot-2-name">--</div>
+            <div class="kpi-slot-rtp" id="slot-2-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="slot-2-casino">--</div>
+          </div>
+          <div class="kpi-card" id="hot-slot-3">
+            <div class="kpi-label">★ RECOMANDARE NR. 3 <span title="Bazat pe date live RTP" style="cursor:help;opacity:0.6;">ℹ️</span></div>
+            <div class="kpi-slot-name" id="slot-3-name">--</div>
+            <div class="kpi-slot-rtp" id="slot-3-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="slot-3-casino">--</div>
+          </div>
+          <div class="kpi-card" id="hot-slot-4">
+            <div class="kpi-label">★ RECOMANDARE NR. 4 <span title="Bazat pe date live RTP" style="cursor:help;opacity:0.7;">ℹ️</span></div>
+            <div class="kpi-slot-name" id="slot-4-name">--</div>
+            <div class="kpi-slot-rtp" id="slot-4-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="slot-4-casino">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Creștere Section -->
+      <div class="hero-panel" style="margin-top: 24px;">
+        <h2 class="section-title">Top creștere</h2>
+        <p class="hero-subtitle">Top jocuri cu șanse de câștig în creștere, ultimele 5 update-uri.</p>
         
-        // Populate casino filter
-        const casinos = [...new Set(games.map(g => g.casino_name))].sort();
-        const casinoSelect = document.getElementById('casino-filter');
-        const currentVal = casinoSelect.value;
-        casinoSelect.innerHTML = '<option value="">All Casinos</option>' + 
-          casinos.map(c => `<option value="${c}">${c}</option>`).join('');
-        casinoSelect.value = currentVal;
+        <div class="kpi-grid">
+          <div class="kpi-card" id="growth-slot-1">
+            <div class="kpi-label">↑ CREȘTERE NR. 1</div>
+            <div class="kpi-slot-name" id="growth-slot-1-name">--</div>
+            <div class="kpi-slot-rtp" id="growth-slot-1-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="growth-slot-1-casino">--</div>
+          </div>
+          <div class="kpi-card" id="growth-slot-2">
+            <div class="kpi-label">↑ CREȘTERE NR. 2</div>
+            <div class="kpi-slot-name" id="growth-slot-2-name">--</div>
+            <div class="kpi-slot-rtp" id="growth-slot-2-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="growth-slot-2-casino">--</div>
+          </div>
+          <div class="kpi-card" id="growth-slot-3">
+            <div class="kpi-label">↑ CREȘTERE NR. 3</div>
+            <div class="kpi-slot-name" id="growth-slot-3-name">--</div>
+            <div class="kpi-slot-rtp" id="growth-slot-3-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="growth-slot-3-casino">--</div>
+          </div>
+          <div class="kpi-card" id="growth-slot-4">
+            <div class="kpi-label">↑ CREȘTERE NR. 4</div>
+            <div class="kpi-slot-name" id="growth-slot-4-name">--</div>
+            <div class="kpi-slot-rtp" id="growth-slot-4-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="growth-slot-4-casino">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Stabile Section -->
+      <div class="hero-panel" style="margin-top: 24px;">
+        <h2 class="section-title">Top stabile</h2>
+        <p class="hero-subtitle">Top jocuri cu cele mai mari șanse de câștig, stabile pe o perioadă de peste 15 minute.</p>
         
-        // Games - use the new deduplicated data
-        allGames = games;
-        renderGames();
+        <div class="kpi-grid">
+          <div class="kpi-card" id="stable-slot-1">
+            <div class="kpi-label">➕ STABIL NR. 1</div>
+            <div class="kpi-slot-name" id="stable-slot-1-name">--</div>
+            <div class="kpi-slot-rtp" id="stable-slot-1-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="stable-slot-1-casino">--</div>
+          </div>
+          <div class="kpi-card" id="stable-slot-2">
+            <div class="kpi-label">➕ STABIL NR. 2</div>
+            <div class="kpi-slot-name" id="stable-slot-2-name">--</div>
+            <div class="kpi-slot-rtp" id="stable-slot-2-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="stable-slot-2-casino">--</div>
+          </div>
+          <div class="kpi-card" id="stable-slot-3">
+            <div class="kpi-label">➕ STABIL NR. 3</div>
+            <div class="kpi-slot-name" id="stable-slot-3-name">--</div>
+            <div class="kpi-slot-rtp" id="stable-slot-3-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="stable-slot-3-casino">--</div>
+          </div>
+          <div class="kpi-card" id="stable-slot-4">
+            <div class="kpi-label">➕ STABIL NR. 4</div>
+            <div class="kpi-slot-name" id="stable-slot-4-name">--</div>
+            <div class="kpi-slot-rtp" id="stable-slot-4-rtp">--</div>
+            <div class="kpi-slot-sanse">RTP</div>
+            <div class="kpi-slot-casino" id="stable-slot-4-casino">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trial CTA Banner -->
+      <div class="trial-banner">
+        <div class="trial-content">
+          <span class="trial-icon">★</span>
+          <div class="trial-text">
+            <strong>Începe Trial Gratuit</strong>
+            <span>7 zile acces complet. Fără card.</span>
+          </div>
+        </div>
+        <button class="trial-btn">Activează Trial</button>
+      </div>
+
+      <!-- Data Table -->
+      <div class="data-panel">
+        <div class="panel-header">
+          <div class="panel-title">Toate Jocurile</div>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <input type="text" class="search-input" id="game-lookup" placeholder="Caută un joc..." style="width: 180px;">
+            <button id="lookup-btn" class="filter-btn" style="background: var(--cyan); border: none; padding: 8px 14px; border-radius: 6px; color: #050507; font-weight: 600; cursor: pointer;">Caută</button>
+          </div>
+        </div>
+        
+        <!-- Game Lookup Result -->
+        <div id="lookup-result" style="display: flex; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--bg-secondary);">
+          <div id="lookup-content"></div>
+        </div>
+        
+        <input type="text" class="search-input" id="search" placeholder="Caută jocuri..." aria-label="Caută jocuri" style="margin: 12px 20px; width: calc(100% - 40px);">
+        <table role="table" aria-label="Live RTP Signals">
+          <caption class="sr-only">Live RTP Signals - Tabel cu semnalele RTP în timp real</caption>
+          <thead>
+            <tr>
+              <th class="col-casino" scope="col">Cazinou</th>
+              <th class="col-game" scope="col">Joc</th>
+              <th class="col-rtp" scope="col">RTP</th>
+              <th class="col-trend" scope="col">Situație</th>
+              <th class="col-time" scope="col">Verificare</th>
+            </tr>
+          </thead>
+          <tbody id="games-table" role="rowgroup" aria-live="polite">
+            <tr><td colspan="5" class="loading">Se încarcă jocurile...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <!-- Right Sidebar -->
+    </div>
+
+  <script>
+    // State
+    let allGames = [];
+    let providers = new Set();
+    let casinos = new Set();
+    let searchTerm = '';
+    let currentRegime = 'all';
+    let minRtp = 0;
+    let selectedSource = '';
+
+    // Fetch data
+    async function loadData() {
+      // Add loading state to slots
+      document.querySelectorAll('.kpi-slot-name, .kpi-slot-rtp, .kpi-slot-casino').forEach(el => el.classList.add('loading'));
+      
+      try {
+        const res = await fetch('/api/top-values?limit=100');
+        const data = await res.json();
+        
+        allGames = data.games || [];
+        
+        // Remove loading state from slots
+        document.querySelectorAll('.kpi-slot-name, .kpi-slot-rtp, .kpi-slot-casino').forEach(el => el.classList.remove('loading'));
+        
+        // Extract providers and casinos
+        providers = new Set(allGames.map(g => g.source_key));
+        casinos = new Set(allGames.map(g => g.casino_name));
+        
+        // Update UI
+        updateStats();
+        renderFilters();
+        renderTable();
+        
+        document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
         
       } catch (err) {
-        console.error('Error:', err);
+        console.error('Load error:', err);
+        // Remove loading state on error too
+        document.querySelectorAll('.kpi-slot-name, .kpi-slot-rtp, .kpi-slot-casino').forEach(el => el.classList.remove('loading'));
+        document.getElementById('games-table').innerHTML = '<tr><td colspan="5" class="loading">Eroare: ' + err.message + '</td></tr>';
+      }
+    }
+
+    function updateStats() {
+      const el = (id) => document.getElementById(id);
+      const count = allGames.length;
+      const avgRtp = count > 0 ? (allGames.reduce((sum, g) => sum + g.value, 0) / count).toFixed(1) : 0;
+      
+      if (el('slots-count')) el('slots-count').textContent = count + '+';
+      if (el('casinos-count')) el('casinos-count').textContent = casinos.size + '+';
+      if (el('avg-rtp')) el('avg-rtp').textContent = avgRtp + '%';
+      
+      // Top 4 hottest slots
+      const sorted = [...allGames].sort((a, b) => b.value - a.value).slice(0, 4);
+      
+      for (let i = 1; i <= 4; i++) {
+        const slot = sorted[i-1];
+        if (slot) {
+          if (el(`slot-${i}-name`)) el(`slot-${i}-name`).textContent = slot.game_name;
+          if (el(`slot-${i}-rtp`)) el(`slot-${i}-rtp`).textContent = slot.value.toFixed(1) + '%';
+          if (el(`slot-${i}-casino`)) el(`slot-${i}-casino`).textContent = slot.casino_name || '';
+        } else {
+          if (el(`slot-${i}-name`)) el(`slot-${i}-name`).textContent = '--';
+          if (el(`slot-${i}-rtp`)) el(`slot-${i}-rtp`).textContent = '--';
+          if (el(`slot-${i}-casino`)) el(`slot-${i}-casino`).textContent = '--';
+        }
+      }
+      
+      // Top 4 growth slots (by trend_delta)
+      const growthSorted = [...allGames]
+        .filter(g => (g.trend_delta || 0) > 0)
+        .sort((a, b) => (b.trend_delta || 0) - (a.trend_delta || 0))
+        .slice(0, 4);
+      
+      for (let i = 1; i <= 4; i++) {
+        const slot = growthSorted[i-1];
+        if (slot) {
+          if (el(`growth-slot-${i}-name`)) el(`growth-slot-${i}-name`).textContent = slot.game_name;
+          if (el(`growth-slot-${i}-rtp`)) el(`growth-slot-${i}-rtp`).textContent = slot.value.toFixed(1) + '%';
+          if (el(`growth-slot-${i}-casino`)) el(`growth-slot-${i}-casino`).textContent = slot.casino_name || '';
+        } else {
+          if (el(`growth-slot-${i}-name`)) el(`growth-slot-${i}-name`).textContent = '--';
+          if (el(`growth-slot-${i}-rtp`)) el(`growth-slot-${i}-rtp`).textContent = '--';
+          if (el(`growth-slot-${i}-casino`)) el(`growth-slot-${i}-casino`).textContent = '--';
+        }
+      }
+      
+      // Top 4 stable slots (by lowest trend variation - stable means small trend delta)
+      const stableSorted = [...allGames]
+        .filter(g => Math.abs(g.trend_delta || 0) <= 1 && g.value >= 100)
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 4);
+      
+      for (let i = 1; i <= 4; i++) {
+        const slot = stableSorted[i-1];
+        if (slot) {
+          if (el(`stable-slot-${i}-name`)) el(`stable-slot-${i}-name`).textContent = slot.game_name;
+          if (el(`stable-slot-${i}-rtp`)) el(`stable-slot-${i}-rtp`).textContent = slot.value.toFixed(1) + '%';
+          if (el(`stable-slot-${i}-casino`)) el(`stable-slot-${i}-casino`).textContent = slot.casino_name || '';
+        } else {
+          if (el(`stable-slot-${i}-name`)) el(`stable-slot-${i}-name`).textContent = '--';
+          if (el(`stable-slot-${i}-rtp`)) el(`stable-slot-${i}-rtp`).textContent = '--';
+          if (el(`stable-slot-${i}-casino`)) el(`stable-slot-${i}-casino`).textContent = '--';
+        }
+      }
+      
+      // Anomalies
+      const anomalies = allGames.filter(g => g.value > 500).length;
+      if (el('kpi-anomalies')) el('kpi-anomalies').textContent = anomalies;
+      
+      // Update regime badge
+      const badge = el('regime-badge');
+      if (badge) {
+        if (anomalies > 5) {
+          badge.textContent = 'HIGH VOLATILITY';
+          badge.className = 'badge red';
+        } else if (anomalies > 0) {
+          badge.textContent = 'ACTIV';
+          badge.className = 'badge green';
+        } else {
+          badge.textContent = 'SCANNING';
+          badge.className = 'badge cyan';
+        }
       }
     }
     
-    function renderTrendDots(history) {
-      if (!history || history.length === 0) return '<span class="trend-badge flat">→ 0</span>';
+    function renderFilters() {
+      // Combine casinos into one list, sorted by count descending
+      const casinoCounts = {};
+      allGames.forEach(g => {
+        casinoCounts[g.casino_name] = (casinoCounts[g.casino_name] || 0) + 1;
+      });
       
-      const dots = history.slice(0, 5).map((val, i, arr) => {
-        if (i === 0) return '';
-        const prev = arr[i-1];
-        const diff = val - prev;
-        const cls = diff > 1 ? 'up' : diff < -1 ? 'down' : 'flat';
-        return `<span class="trend-dot ${cls}"></span>`;
-      }).join('');
+      const totalCount = allGames.length;
+      const sortedCasinos = Object.entries(casinoCounts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, count]) => ({ name, count }));
       
-      const current = history[0];
-      const prev = history[1] || current;
-      const delta = current - prev;
-      const badgeClass = delta > 1 ? 'up' : delta < -1 ? 'down' : 'flat';
-      const arrow = delta > 1 ? '↑' : delta < -1 ? '↓' : '→';
+      const sourcesList = document.getElementById('sources-list');
       
-      return `
-        <div class="trend-badge ${badgeClass}">
-          ${arrow} ${Math.abs(delta).toFixed(1)}%
-        </div>
-        <div class="trend-dots" title="History: ${history.join(' → ')}">
-          ${dots}
-        </div>
-      `;
+      // Add ALL at the top
+      let html = `<div class="filter-item ${selectedSource === '' ? 'active' : ''}" data-source="">ALL <span class="filter-count">${totalCount}</span></div>`;
+      html += sortedCasinos.map(c => 
+        `<div class="filter-item ${selectedSource === c.name ? 'active' : ''}" data-source="${c.name}">${c.name} <span class="filter-count">${c.count}</span></div>`
+      ).join('');
+      
+      sourcesList.innerHTML = html;
+      
+      // Add click handlers
+      sourcesList.querySelectorAll('.filter-item').forEach(item => {
+        item.addEventListener('click', () => {
+          selectedSource = item.dataset.source;
+          renderFilters();
+          renderTable();
+        });
+      });
     }
-    
-    function renderGames() {
+
+    function renderTable() {
       let filtered = allGames;
       
-      if (currentFilter === '500') filtered = allGames.filter(g => g.value >= 500 && g.value < 1000);
-      else if (currentFilter === '1000') filtered = allGames.filter(g => g.value >= 1000);
-      else if (currentFilter === 'up') filtered = allGames.filter(g => g.trend_delta > 1);
-      else if (currentFilter === 'down') filtered = allGames.filter(g => g.trend_delta < -1);
-      else if (currentFilter === 'fresh') {
-        // Only games updated in last 5 minutes - NOW only
-        const now = Date.now();
-        filtered = allGames.filter(g => {
-          const age = now - new Date(g.observed_at).getTime();
-          return age < 5 * 60 * 1000; // 5 minutes - NOW only
+      // Filter by selected source
+      if (selectedSource) {
+        filtered = filtered.filter(g => g.casino_name === selectedSource);
+      }
+      
+      // Filter by Signal Regime (trend)
+      if (currentRegime !== 'all') {
+        filtered = filtered.filter(g => {
+          const trend = g.trend_delta || 0;
+          if (currentRegime === 'hot') return g.value >= 100;
+          if (currentRegime === 'rising') return trend > 1;
+          if (currentRegime === 'falling') return trend < -1;
+          if (currentRegime === 'stable') return trend >= -1 && trend <= 1;
+          return true;
         });
       }
-      else if (currentFilter === '100') filtered = allGames.filter(g => g.value >= 100);
       
+      // Filter by search
       if (searchTerm) {
         filtered = filtered.filter(g => 
-          g.game_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          g.casino_name?.toLowerCase().includes(searchTerm.toLowerCase())
+          g.game_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          g.casino_name.toLowerCase().includes(searchTerm.toLowerCase())
         );
       }
       
-      // Filter by casino
-      if (casinoFilter) {
-        filtered = filtered.filter(g => g.casino_name === casinoFilter);
+      // Filter by RTP range
+      if (minRtp > 0) {
+        filtered = filtered.filter(g => g.value >= minRtp);
       }
       
-      filtered = filtered.slice(0, 80);
+      // Limit to 50
+      filtered = filtered.slice(0, 50);
       
       if (filtered.length === 0) {
-        document.getElementById('games-table').innerHTML = '<tr><td colspan="5" class="empty">No games match</td></tr>';
+        document.getElementById('games-table').innerHTML = '<tr><td colspan="5" class="loading">Nu am găsit jocuri. Încearcă alte filtre.</td></tr>';
         return;
       }
       
-      const gamesHtml = filtered.map((g, idx) => {
-        const rtpClass = g.value >= 1000 ? 'spike' : g.value >= 500 ? 'high' : g.value >= 100 ? 'medium' : g.value >= 90 ? 'normal' : 'low';
-        const bucketLabel = g.bucket_key?.includes('hourly') ? 'hourly' : g.bucket_key?.includes('daily') ? 'daily' : g.bucket_key || '-';
-        const bucketClass = g.bucket_key?.includes('hourly') ? 'hourly' : g.bucket_key?.includes('daily') ? 'daily' : '';
-        const time = new Date(g.observed_at).toLocaleTimeString();
-        const topRowClass = idx < 3 ? 'top-row' : '';
+      document.getElementById('games-table').innerHTML = filtered.map(g => {
+        const rtpClass = g.value >= 500 ? 'spike' : g.value >= 100 ? 'high' : 'normal';
+        const trend = g.trend_delta || 0;
+        const trendClass = trend > 1 ? 'up' : trend < -1 ? 'down' : 'flat';
+        const trendArrow = trend > 1 ? '↑' : trend < -1 ? '↓' : '→';
+        const trendLabel = trend > 1 ? 'În Creștere' : trend < -1 ? 'În Scădere' : 'Stabil';
+        const time = g.observed_at ? new Date(g.observed_at).toLocaleTimeString() : '--:--:--';
         
         return `
-          <tr class="${topRowClass}">
-            <td><span class="casino-tag">${g.casino_name}</span></td>
-            <td>${g.game_name}</td>
-            <td><span class="bucket-tag ${bucketClass}">${bucketLabel}</span></td>
-            <td class="rtp ${rtpClass}">${g.value.toFixed(2)}%</td>
-            <td>${renderTrendDots(g.trend_history)}</td>
-            <td class="timestamp mono">${time}</td>
+          <tr>
+            <td data-label="Cazinou"><span class="casino-tag">${g.casino_name}</span></td>
+            <td data-label="Joc">${g.game_name}</td>
+            <td data-label="RTP" class="rtp-value ${rtpClass}">${g.value.toFixed(1)}%</td>
+            <td data-label="Situație"><span class="trend-indicator ${trendClass}">${trendArrow} ${trendLabel}</span></td>
+            <td data-label="Verificare" class="time-value">${time}</td>
           </tr>
         `;
       }).join('');
-      
-      document.getElementById('games-table').innerHTML = gamesHtml;
     }
-    
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentFilter = btn.dataset.filter;
-        renderGames();
-      });
-    });
-    
-    document.getElementById('search').addEventListener('input', (e) => {
-      searchTerm = e.target.value;
-      renderGames();
-    });
-    
-    document.getElementById('casino-filter').addEventListener('change', (e) => {
-      casinoFilter = e.target.value;
-      renderGames();
-    });
-    
-    loadData();
-    setInterval(loadData, 30000);
-    
-    // Game Trend Search
-    async function searchTrend() {
-      const game = document.getElementById('trend-search').value.trim();
-      const minutes = document.getElementById('trend-minutes').value;
+
+    function renderFeeds() {
+      // Spikes (RTP > 300%)
+      const spikes = allGames.filter(g => g.value > 300).slice(0, 5);
+      document.getElementById('spikes-feed').innerHTML = spikes.map(g => `
+        <div class="feed-item spike">
+          <div class="feed-header">
+            <div class="feed-game">${g.game_name}</div>
+          </div>
+          <div class="feed-casino">${g.casino_name}</div>
+          <div class="feed-value">${g.value.toFixed(1)}%</div>
+        </div>
+      `).join('') || '<div class="loading">Nu sunt creșteri</div>';
       
-      if (!game) return;
+      // Gainers (positive trend)
+      const gainers = allGames.filter(g => (g.trend_delta || 0) > 0).sort((a, b) => b.trend_delta - a.trend_delta).slice(0, 5);
+      document.getElementById('gainers-feed').innerHTML = gainers.map(g => `
+        <div class="feed-item spike">
+          <div class="feed-game">${g.game_name}</div>
+          <div class="feed-casino">${g.casino_name}</div>
+          <div class="feed-value">+${g.trend_delta.toFixed(1)}%</div>
+        </div>
+      `).join('') || '<div class="loading">Nu sunt topuri</div>';
       
-      document.getElementById('trend-results').style.display = 'none';
-      document.getElementById('trend-empty').textContent = 'Loading...';
-      document.getElementById('trend-empty').style.display = 'block';
+      // Drops (negative trend)
+      const drops = allGames.filter(g => (g.trend_delta || 0) < 0).sort((a, b) => a.trend_delta - b.trend_delta).slice(0, 5);
+      document.getElementById('drops-feed').innerHTML = drops.map(g => `
+        <div class="feed-item drop">
+          <div class="feed-game">${g.game_name}</div>
+          <div class="feed-casino">${g.casino_name}</div>
+          <div class="feed-value negative">${g.trend_delta.toFixed(1)}%</div>
+        </div>
+      `).join('') || '<div class="loading">Nu sunt scăderi</div>';
+    }
+
+    // Game Lookup
+    async function lookupGame() {
+      const gameName = document.getElementById('game-lookup').value.trim();
+      if (!gameName) return;
+      
+      const resultDiv = document.getElementById('lookup-result');
+      const contentDiv = document.getElementById('lookup-content');
+      
+      resultDiv.style.display = 'block';
+      contentDiv.innerHTML = '<div class="loading">SEARCHING...</div>';
       
       try {
-        const res = await fetch(`/api/game-trend?name=${encodeURIComponent(game)}&minutes=${minutes}`);
+        const res = await fetch(`/api/game-trend?name=${encodeURIComponent(gameName)}&minutes=60`);
         const data = await res.json();
         
         if (!data.casinos || data.casinos.length === 0) {
-          document.getElementById('trend-empty').textContent = 'No data found for "' + game + '"';
+          contentDiv.innerHTML = '<div style="color: var(--text-tertiary);">No data found for "' + gameName + '"</div>';
           return;
         }
         
-        const html = data.casinos.map(c => {
+        contentDiv.innerHTML = data.casinos.slice(0, 5).map(c => {
           const trendClass = c.trend > 0 ? 'up' : c.trend < 0 ? 'down' : 'flat';
           const trendArrow = c.trend > 0 ? '↑' : c.trend < 0 ? '↓' : '→';
-          const rtpClass = c.current_rtp >= 500 ? 'spike' : c.current_rtp >= 100 ? 'medium' : 'low';
-          
-          return `<tr>
-            <td><span class="casino-tag">${c.casino}</span></td>
-            <td class="rtp ${rtpClass}">${c.current_rtp.toFixed(2)}%</td>
-            <td>${c.previous_rtp.toFixed(2)}%</td>
-            <td><span class="trend-badge ${trendClass}">${trendArrow} ${Math.abs(c.trend).toFixed(1)}%</span></td>
-            <td class="mono">${c.updates}</td>
-          </tr>`;
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border);">
+              <div>
+                <span class="casino-tag">${c.casino}</span>
+                <span style="margin-left: 8px; font-size: 12px;">${c.updates} updates</span>
+              </div>
+              <div style="text-align: right;">
+                <span style="font-family: 'IBM Plex Mono'; font-size: 18px; font-weight: 700; color: var(--cyan);">${c.current_rtp.toFixed(1)}% Șanse de câștig</span>
+                <span class="trend-indicator ${trendClass}" style="margin-left: 8px;">${trendArrow} ${Math.abs(c.trend).toFixed(1)}%</span>
+              </div>
+            </div>
+          `;
         }).join('');
         
-        document.getElementById('trend-table').innerHTML = html;
-        document.getElementById('trend-empty').style.display = 'none';
-        document.getElementById('trend-results').style.display = 'block';
-        
       } catch(err) {
-        document.getElementById('trend-empty').textContent = 'Error: ' + err.message;
+        contentDiv.innerHTML = '<div style="color: var(--red);">Error: ' + err.message + '</div>';
+      }
+    }
+
+    document.getElementById('lookup-btn').addEventListener('click', lookupGame);
+    document.getElementById('game-lookup').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') lookupGame();
+    });
+
+    // Event Listeners
+    document.getElementById('search').addEventListener('input', (e) => {
+      searchTerm = e.target.value;
+      renderTable();
+    });
+
+    document.getElementById('rtp-range').addEventListener('input', (e) => {
+      minRtp = parseInt(e.target.value);
+      document.getElementById('range-value').textContent = '>' + minRtp + '%';
+      renderTable();
+    });
+
+    // Filter clicks
+    document.querySelectorAll('.filter-item[data-regime]').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.filter-item[data-regime]').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        currentRegime = item.dataset.regime;
+        renderTable();
+      });
+    });
+
+    // Hide loader after everything is ready
+    function hideLoader() {
+      const loader = document.getElementById('loader');
+      if (loader) {
+        loader.classList.add('hidden');
+        setTimeout(() => {
+          loader.style.display = 'none';
+        }, 800);
       }
     }
     
-    document.getElementById('trend-btn').addEventListener('click', searchTrend);
-    document.getElementById('trend-search').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') searchTrend();
-    }); // 30s instead of 10s to reduce load
+    // Mobile menu toggle
+    function toggleMobileMenu() {
+      const sidebar = document.querySelector('.left-sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      sidebar.classList.toggle('open');
+      backdrop.classList.toggle('open');
+      // Prevent body scroll when menu is open
+      document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+    }
+    
+    // Close mobile menu when clicking outside
+    document.addEventListener('click', function(e) {
+      const sidebar = document.querySelector('.left-sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      const btn = document.getElementById('mobile-menu-btn');
+      if (sidebar && sidebar.classList.contains('open')) {
+        if (!sidebar.contains(e.target) && !btn.contains(e.target)) {
+          sidebar.classList.remove('open');
+          if (backdrop) backdrop.classList.remove('open');
+          document.body.style.overflow = '';
+        }
+      }
+    });
+
+    // Initial load
+    loadData().then(() => {
+      // Update loader sources count
+      const el = (id) => document.getElementById(id);
+      if (el('loader-sources')) el('loader-sources').textContent = allGames.length > 0 ? '7' : '0';
+      
+      // Wait for animation to complete then hide
+      setTimeout(hideLoader, 4500);
+    });
+    setInterval(loadData, 30000);
+    // Show/hide scroll to top button on scroll
+    let scrollTimeout;
+    window.addEventListener('scroll', function() {
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(function() {
+        const btn = document.getElementById('scroll-to-top');
+        if (btn) {
+          const scrollPos = window.pageYOffset || document.documentElement.scrollTop;
+          if (scrollPos > 300) {
+            btn.classList.add('visible');
+          } else {
+            btn.classList.remove('visible');
+          }
+        }
+      }, 150);
+    });
+    
+    function scrollToTop() {
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
   </script>
+  
+  <!-- Scroll to Top Button -->
+  <button id="scroll-to-top" onclick="scrollToTop()" aria-label="Scroll to top">↑</button>
 </body>
 </html>
